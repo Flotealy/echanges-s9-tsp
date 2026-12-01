@@ -9,7 +9,7 @@ Seuls les **échanges** d'un semestre sont couverts, pas les doubles diplômes.
 
 | Vue | À quoi elle sert |
 |---|---|
-| **Explorer** | Filtrer les 49 échanges ouverts au S9 par domaine, continent et langue, puis ouvrir une fiche : statut S9 et sources, langue exigée, calendrier 2027, informations du partenaire, retours d'anciens élèves |
+| **Explorer** | Filtrer les 38 échanges ouverts au S9 par domaine, continent et langue, puis ouvrir une fiche : statut S9 et sources, langue exigée, calendrier 2027, informations du partenaire, retours d'anciens élèves |
 | **Domaines** | Voir, pour chaque domaine (IA, réseaux, cybersécurité, embarqué…), les écoles les plus adaptées, et un classement justifié quand on combine plusieurs domaines |
 | **Carte** | Situer les destinations |
 | **Comparer** | Tableau triable : langue, statut S9, dates de nomination, semestre, nombre de retours, taux de recommandation |
@@ -18,8 +18,8 @@ Seuls les **échanges** d'un semestre sont couverts, pas les doubles diplômes.
 
 ## Sources
 
-- Portail public **Mobility Online** de TSP (extraction du 30/11/2026) : accords, statut « Départ possible au S9 », filières, fiches partenaires.
-- Présentation DRI « Les échanges au S7 » du 09/11/2026 : départs possibles au S9, langues exigées.
+- Portail public **Mobility Online** de TSP (extraction du 30/11/2026) : **il fait foi**. Seuls les accords d'échange au statut « Départ possible au S9 » sont repris, avec leurs filières et les fiches partenaires.
+- Présentation DRI « Les échanges au S7 » du 09/11/2026 : langues exigées seulement.
 - Tableau DRI « Échanges automne 2027 : dates à retenir » : dates prévisionnelles.
 - Rapports de fin de mobilité déposés à la DRI (2010 → 2026) : résumés **anonymisés**, sans nom ni coordonnée d'élève.
 

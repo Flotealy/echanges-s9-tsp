@@ -111,7 +111,7 @@ function filterPanel(view) {
     <div><h4>Langue des cours</h4><div class="chips">${LANGS.filter(l => count(d => d._langs.includes(l))).map(l => chip('langs', l, l, count(d => d._langs.includes(l)), l === 'Non précisé' ? 'Langue non indiquée par la DRI ni dans les retours' : '')).join('')}</div></div>
     <div>
       <label class="toggle"${tipA("Garder seulement les écoles dont au moins un rapport d'ancien élève a été lu et résumé")}><input type="checkbox" data-t="withRet" ${S.withRet ? 'checked' : ''}> Avec retours d'élèves détaillés</label>
-      <label class="toggle"${tipA('Masquer les écoles sans statut S9 sur Mobility Online ou sans accord valide pour 2027/2028')}><input type="checkbox" data-t="hideUnsure" ${S.hideUnsure ? 'checked' : ''}> Masquer les accords à confirmer</label>
+      <label class="toggle"${tipA('Masquer les accords dont l\'année 2027/2028 ne figure pas sur Mobility Online')}><input type="checkbox" data-t="hideUnsure" ${S.hideUnsure ? 'checked' : ''}> Masquer les accords non valides en 2027/28</label>
     </div>
     <div class="foot">${view === 'explorer' ? '' : '<a href="#/explorer">Ouvrir la liste détaillée →</a><br>'}Les accords évoluent chaque année : vérifiez sur <a href="${DATA.meta.liens.portail}" target="_blank" rel="noopener">Mobility Online</a>.</div>`;
 }
@@ -146,7 +146,7 @@ function card(d) {
     <div class="t">${flag(d.pays)}${esc(d.nom)}</div>
     <div class="s">${esc(d.ville || '')}${d.ville ? ', ' : ''}${esc(d.pays)} · ${esc(d._langs.join(', '))}</div>
     <div class="row">${d.domaines.slice(0, 3).map(x => domTag(d, x)).join('')}
-      ${d.alerte ? `<span class="tag warn"${tipA(`<b>À confirmer</b><br>${esc(d.alerte)}`)}>! à confirmer</span>` : ''}
+      ${d.alerte ? `<span class="tag warn"${tipA(`<b>À vérifier</b><br>${esc(d.alerte)}`)}>! 2027/28 ?</span>` : ''}
       <span class="kpi" data-act="ret:${d.id}"${tipA(recoTip(d))}><b>${d.nb_retours_detailles}</b>/${d.nb_retours} retours${reco != null ? ` · <b>${reco} %</b> recommandent` : ''}</span></div>
   </div>`;
 }
@@ -201,7 +201,7 @@ function renderDetail() {
       <div class="sec"><h3>Départ au S9</h3><dl class="kv">
         <dt>Statut</dt><dd>${esc(s9Label(d))}</dd>
         <dt>Langue exigée</dt><dd>${esc(d.langue || 'non précisée par la DRI')}</dd>
-        <dt>Validité 2027/2028</dt><dd>${d.valide_2027_2028 === true ? 'oui (portail)' : d.valide_2027_2028 === false ? 'non indiquée sur le portail' : 'à confirmer'}</dd>
+        <dt>Validité 2027/2028</dt><dd>${d.valide_2027_2028 === true ? 'oui (portail)' : d.valide_2027_2028 === false ? 'non indiquée sur le portail' : '—'}</dd>
         ${fil.length ? `<dt>Filières de l'accord</dt><dd>${esc(fil.join(' · '))}</dd>` : ''}
         ${fac.length ? `<dt>Faculté</dt><dd>${esc(fac.join(' · '))}</dd>` : ''}
       </dl>${d.sources_s9.map(s => `<div class="src">${esc(s.source)} (${esc(s.date)}) — ${esc(s.detail)}</div>`).join('')}</div>
@@ -304,7 +304,7 @@ function renderComparer() {
   const L = filtered().sort((a, b) => { const va = c[2](a), vb = c[2](b); return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb))) * cmpSort.dir; });
   $('#cmp').innerHTML = `<table><thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" class="${cmpSort.k === k ? 'sorted' : ''}"${tipA(`Trier par ${l.toLowerCase()}`)}>${l}${cmpSort.k === k ? (cmpSort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
     ${L.map(d => { const dt = d.dates_2027, r = recoPct(d), n = parseFR(dt?.nomination); return `<tr data-go="${d.id}">
-      <td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a>${d.alerte ? ` <span class="tag warn"${tipA(esc(d.alerte))}>! à confirmer</span>` : ''}</td><td>${esc(d.pays)}</td>
+      <td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a>${d.alerte ? ` <span class="tag warn"${tipA(esc(d.alerte))}>! 2027/28 ?</span>` : ''}</td><td>${esc(d.pays)}</td>
       <td${tipA(`Langue exigée : ${esc(d.langue || 'non précisée')}`)}>${esc(d._langs.join(', '))}</td><td>${esc(s9Label(d))}</td><td${n ? tipA(rel(n)) : ''}>${esc(dt?.nomination || '—')}</td>
       <td>${dt ? esc(dt.debut) + ' → ' + esc(dt.fin) : '—'}</td><td${tipA(recoTip(d))}>${d.nb_retours_detailles} <span class="note">/ ${d.nb_retours}</span></td>
       <td${tipA(recoTip(d))}>${r != null ? r + ' %' : '—'}</td><td>${esc(d.dernier_retour || '—')}</td><td>${d.domaines.slice(0, 3).map(x => domTag(d, x)).join(' ')}</td></tr>`; }).join('')}
@@ -374,7 +374,7 @@ function renderSources() {
     <p>Guide <b>non officiel</b>, fait par des élèves, pour préparer ses vœux d'échange au <b>S9</b> (départ à l'automne 2027, année ${esc(m.annee_cible)}). Il ne remplace ni la DRI ni Mobility Online : les accords changent chaque année, vérifiez toujours avant de candidater.</p>
     <h3>Règles à connaître pour le S9</h3><ul>${m.regles_s9.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <h3>D'où viennent les données</h3><ul>
-      <li><b>Destinations et statut S9</b> : portail public <a href="${m.liens.portail}" target="_blank" rel="noopener">Mobility Online de TSP</a> (extraction du 30/11/2026), croisé avec la présentation DRI « Les échanges au S7 » du 09/11/2026, qui précise aussi les départs possibles au S9 et les langues exigées. Quand les deux sources divergent, la fiche affiche « à confirmer ».</li>
+      <li><b>Destinations et statut S9</b> : portail public <a href="${m.liens.portail}" target="_blank" rel="noopener">Mobility Online de TSP</a> (extraction du 30/11/2026). <b>Le portail fait foi</b> : seuls les accords d'<b>échange</b> dont le statut indique un départ possible au S9 sont repris. Les langues exigées viennent de la présentation DRI du 09/11/2026.</li>
       <li><b>Calendrier</b> : tableau DRI « Échanges automne 2027 : dates à retenir » (dates prévisionnelles) et <a href="${m.liens.site_dri}" target="_blank" rel="noopener">site International Outgoing</a>.</li>
       <li><b>Retours d'anciens élèves</b> : rapports de fin de mobilité déposés à la DRI (Gaspar, 2010 → 2022 ; dépôt DRI, 2023 →). Les rapports récents (2018 → 2026) ont été lus en entier et résumés ; les plus anciens sont seulement recensés. Les résumés sont <b>anonymisés</b> : aucun nom ni coordonnée d'élève.</li>
       <li><b>Domaines</b> : score indicatif calculé à partir des filières de l'accord et des cours cités dans les retours.</li>
