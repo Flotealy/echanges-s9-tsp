@@ -223,7 +223,7 @@ function renderDetail() {
           .map(([l, v, t]) => { const x = parseFR(v), k = x ? daysTo(x) : null;
             return `<div class="date ${k != null && k < 0 ? 'past' : k != null && k < 45 ? 'soon' : ''}"${tipA(`<b>${esc(l)}</b> : ${esc(v || 'non précisé')}${x ? ` (${rel(x)})` : ''}<br>${t}`)}><small>${l}</small><b>${esc(v || '—')}</b></div>`; }).join('')}</div>
         <div class="src">Tableau DRI « Échanges automne 2027 : dates à retenir » (dates prévisionnelles, ${esc(dt.programme)})</div></div>` : ''}
-      ${infos.length ? `<div class="sec"><h3>Informations du partenaire</h3><dl class="kv">${infos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v.join(' / '))}</dd>`).join('')}</dl><div class="src">Fiches « i » des accords, portail Mobility Online (30/11/2026)</div></div>` : ''}
+      ${infos.length ? `<div class="sec"><h3>Informations du partenaire</h3><dl class="kv">${infos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v.join(' / '))}</dd>`).join('')}</dl><div class="src">Fiches « i » des accords (vue étudiants sortants) et filtres du portail Mobility Online, 01/12/2026</div></div>` : ''}
       <div class="sec"><h3>Liens</h3><div class="links">
         ${(d.liens || []).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener"${tipA(esc(l.url))}>${esc(l.type)} ↗</a>`).join('')}
         ${(d.infos_portail?.['Courriel du bureau international'] || []).map(m => `<a href="mailto:${esc(m)}"${tipA('Bureau international du partenaire')}>${esc(m)}</a>`).join('')}
