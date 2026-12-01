@@ -28,8 +28,8 @@ const DOMDESC = {
 };
 
 let DATA, DEST, DOMS, DOMLAB, RET = [];
-const S = { q: '', doms: new Set(), types: new Set(), conts: new Set(), langs: new Set(), withRet: false, hideUnsure: false, sort: 'pertinence', sel: null, tab: 'apercu' };
-const R = { q: '', sems: new Set(), types: new Set(), detailed: true, from: 2010 };
+const S = { q: '', doms: new Set(), conts: new Set(), langs: new Set(), withRet: false, hideUnsure: false, sort: 'pertinence', sel: null, tab: 'apercu' };
+const R = { q: '', sems: new Set(), detailed: true, from: 2010 };
 let cmpSort = { k: 'nom', dir: 1 };
 
 /* ------------------------------------------------------------------ petits outils */
@@ -41,7 +41,7 @@ const rel = dt => { if (!dt) return ''; const n = daysTo(dt); return n === 0 ? "
 const flag = p => FLAGS[p] ? `<span class="cc" data-act="pays:${esc(p)}"${tipA(`<b>${esc(p)}</b><span class="tl2">Clic : chercher les écoles de ce pays</span>`)}>${FLAGS[p]}</span>` : '';
 
 function langCats(d) {
-  const src = norm((d.langue || '') + ' ' + (d.double_diplome?.langue || ''));
+  const src = norm(d.langue || '');
   const out = new Set();
   if (/anglais|english/.test(src)) out.add('Anglais');
   if (/espagnol/.test(src)) out.add('Espagnol');
@@ -71,10 +71,6 @@ function domTag(d, x) {
   const pr = x.preuves.slice(0, 3).map(p => `• ${esc(p)}`).join('<br>');
   return `<span class="tag dom ${on ? 'on' : ''}" ${dc(x.id)} data-act="dom:${x.id}"${tipA(`<b>${esc(DOMLAB[x.id])}</b> · score ${x.score}<br>${pr}<span class="tl2">Clic : ${on ? 'retirer ce filtre' : 'filtrer sur ce domaine'}</span>`)}>${esc(DOMLAB[x.id])}</span>`;
 }
-function typeTag(t) {
-  const tip = t === 'Double diplôme' ? 'Diplôme du partenaire en plus de celui de TSP, en général sur 2 ans. Candidatures 2027/28 closes le 08/10/2026.' : 'Un semestre (S9) chez le partenaire, crédits validés par TSP.';
-  return `<span class="tag type" data-act="type:${esc(t)}"${tipA(`<b>${esc(t)}</b><br>${tip}<span class="tl2">Clic : filtrer sur ce type</span>`)}>${esc(t)}</span>`;
-}
 function recoTip(d) {
   const r = d.recommandation || {}; const parts = Object.entries(r).map(([k, v]) => `${esc(k)} : ${v}`).join(' · ');
   return `<b>${d.nb_retours} rapport${d.nb_retours > 1 ? 's' : ''}</b>, dont ${d.nb_retours_detailles} résumé${d.nb_retours_detailles > 1 ? 's' : ''}${parts ? `<br>Recommandent l'école : ${parts}` : ''}${d.dernier_retour ? `<br>Dernier retour : ${esc(d.dernier_retour)}` : ''}<span class="tl2">Clic : lire les retours</span>`;
@@ -84,7 +80,6 @@ function recoTip(d) {
 function filtered() {
   const q = norm(S.q).trim();
   let L = DEST.filter(d => {
-    if (S.types.size && !d.types.some(t => S.types.has(t))) return false;
     if (S.conts.size && !S.conts.has(d.continent)) return false;
     if (S.langs.size && !d._langs.some(l => S.langs.has(l))) return false;
     if (S.withRet && !d.nb_retours_detailles) return false;
@@ -107,14 +102,13 @@ function filtered() {
 function filterPanel(view) {
   const count = fn => DEST.filter(fn).length;
   const chip = (group, val, label, n, tip, sw) => `<button class="chip ${S[group].has(val) ? 'on' : ''}" data-g="${group}" data-v="${esc(val)}"${sw ? ' ' + dc(val) : ''}${tipA(`<b>${esc(label)}</b> · ${n} destination${n > 1 ? 's' : ''}${tip ? '<br>' + esc(tip) : ''}<span class="tl2">Clic : ${S[group].has(val) ? 'retirer' : 'ajouter'} ce filtre</span>`)}>${sw ? '<i></i>' : ''}${esc(label)}<small>${n}</small></button>`;
-  const active = S.q || S.doms.size || S.types.size || S.conts.size || S.langs.size || S.withRet || S.hideUnsure;
+  const active = S.q || S.doms.size || S.conts.size || S.langs.size || S.withRet || S.hideUnsure;
   const conts = [...new Set(DEST.map(d => d.continent))].sort();
   return `
     <div><input class="search" type="search" placeholder="École, pays, ville, cours…" value="${esc(S.q)}" data-in="q"></div>
     <div><h4>Domaine${active ? `<button class="reset" data-reset="1"${tipA('Retirer tous les filtres')}>Tout effacer</button>` : ''}</h4><div class="chips">${DOMS.map(x => chip('doms', x.id, x.label, count(d => d.domaines.some(y => y.id === x.id)), DOMDESC[x.id], true)).join('')}</div></div>
-    <div><h4>Type</h4><div class="chips">${['Échange', 'Double diplôme'].map(t => chip('types', t, t, count(d => d.types.includes(t)))).join('')}</div></div>
     <div><h4>Continent</h4><div class="chips">${conts.map(c => chip('conts', c, c, count(d => d.continent === c))).join('')}</div></div>
-    <div><h4>Langue des cours</h4><div class="chips">${LANGS.map(l => chip('langs', l, l, count(d => d._langs.includes(l)), l === 'Non précisé' ? 'Langue non indiquée par la DRI ni dans les retours' : '')).join('')}</div></div>
+    <div><h4>Langue des cours</h4><div class="chips">${LANGS.filter(l => count(d => d._langs.includes(l))).map(l => chip('langs', l, l, count(d => d._langs.includes(l)), l === 'Non précisé' ? 'Langue non indiquée par la DRI ni dans les retours' : '')).join('')}</div></div>
     <div>
       <label class="toggle"${tipA("Garder seulement les écoles dont au moins un rapport d'ancien élève a été lu et résumé")}><input type="checkbox" data-t="withRet" ${S.withRet ? 'checked' : ''}> Avec retours d'élèves détaillés</label>
       <label class="toggle"${tipA('Masquer les écoles sans statut S9 sur Mobility Online ou sans accord valide pour 2027/2028')}><input type="checkbox" data-t="hideUnsure" ${S.hideUnsure ? 'checked' : ''}> Masquer les accords à confirmer</label>
@@ -130,7 +124,7 @@ function bindFilters(el) {
   el.addEventListener('input', e => { if (e.target.dataset.in) { S.q = e.target.value; refresh(true); } });
   el.addEventListener('change', e => { if (e.target.dataset.t) { S[e.target.dataset.t] = e.target.checked; refresh(); } });
 }
-function resetFilters() { S.q = ''; ['doms', 'types', 'conts', 'langs'].forEach(k => S[k].clear()); S.withRet = S.hideUnsure = false; refresh(); toast('Filtres effacés'); }
+function resetFilters() { S.q = ''; ['doms', 'conts', 'langs'].forEach(k => S[k].clear()); S.withRet = S.hideUnsure = false; refresh(); toast('Filtres effacés'); }
 function renderFilters(keepFocus) {
   ['explorer', 'domaines', 'carte', 'comparer'].forEach(v => {
     const el = $('#f-' + v);
@@ -151,7 +145,7 @@ function card(d) {
   return `<div class="card ${S.sel === d.id ? 'on' : ''} ${d.alerte ? 'unsure' : ''}" data-id="${d.id}" role="button" tabindex="0"${tipA(tip)}>
     <div class="t">${flag(d.pays)}${esc(d.nom)}</div>
     <div class="s">${esc(d.ville || '')}${d.ville ? ', ' : ''}${esc(d.pays)} · ${esc(d._langs.join(', '))}</div>
-    <div class="row">${d.types.map(typeTag).join('')}${d.domaines.slice(0, 3).map(x => domTag(d, x)).join('')}
+    <div class="row">${d.domaines.slice(0, 3).map(x => domTag(d, x)).join('')}
       ${d.alerte ? `<span class="tag warn"${tipA(`<b>À confirmer</b><br>${esc(d.alerte)}`)}>! à confirmer</span>` : ''}
       <span class="kpi" data-act="ret:${d.id}"${tipA(recoTip(d))}><b>${d.nb_retours_detailles}</b>/${d.nb_retours} retours${reco != null ? ` · <b>${reco} %</b> recommandent` : ''}</span></div>
   </div>`;
@@ -194,12 +188,11 @@ function retourHTML(r, d, withDest) {
 function renderDetail() {
   const el = $('#detail');
   const d = DEST.find(x => x.id === S.sel);
-  if (!d) { el.innerHTML = `<div class="placeholder"><div><b>Choisissez une destination</b>Filtrez par domaine à gauche, puis ouvrez une école pour voir l'accord, le calendrier 2027 et les retours des anciens élèves.<br><br>Survolez un élément pour plus d'infos ; les étiquettes de domaine, de type et de pays sont cliquables.</div></div>`; el.classList.remove('open'); return; }
+  if (!d) { el.innerHTML = `<div class="placeholder"><div><b>Choisissez une destination</b>Filtrez par domaine à gauche, puis ouvrez une école pour voir l'accord, le calendrier 2027 et les retours des anciens élèves.<br><br>Survolez un élément pour plus d'infos ; les étiquettes de domaine et de pays sont cliquables.</div></div>`; el.classList.remove('open'); return; }
   const dt = d.dates_2027;
   const tabs = [['apercu', 'Aperçu'], ['retours', `Retours (${d.nb_retours})`], ['domaines', 'Domaines']];
   let body = '';
   if (S.tab === 'apercu') {
-    const dd = d.double_diplome;
     const infos = Object.entries(d.infos_portail || {}).filter(([k]) => k !== 'Courriel du bureau international');
     const fil = [...new Set(d.accords_s9.map(a => a.filiere).filter(f => f && f !== '-'))];
     const fac = [...new Set(d.accords_s9.map(a => a.faculte).filter(Boolean))];
@@ -207,7 +200,6 @@ function renderDetail() {
       ${d.alerte ? `<div class="alert">! ${esc(d.alerte)}.</div>` : ''}
       <div class="sec"><h3>Départ au S9</h3><dl class="kv">
         <dt>Statut</dt><dd>${esc(s9Label(d))}</dd>
-        <dt>Type</dt><dd>${d.types.map(typeTag).join(' ')}</dd>
         <dt>Langue exigée</dt><dd>${esc(d.langue || 'non précisée par la DRI')}</dd>
         <dt>Validité 2027/2028</dt><dd>${d.valide_2027_2028 === true ? 'oui (portail)' : d.valide_2027_2028 === false ? 'non indiquée sur le portail' : 'à confirmer'}</dd>
         ${fil.length ? `<dt>Filières de l'accord</dt><dd>${esc(fil.join(' · '))}</dd>` : ''}
@@ -218,11 +210,6 @@ function renderDetail() {
           .map(([l, v, t]) => { const x = parseFR(v), k = x ? daysTo(x) : null;
             return `<div class="date ${k != null && k < 0 ? 'past' : k != null && k < 45 ? 'soon' : ''}"${tipA(`<b>${esc(l)}</b> : ${esc(v || 'non précisé')}${x ? ` (${rel(x)})` : ''}<br>${t}`)}><small>${l}</small><b>${esc(v || '—')}</b></div>`; }).join('')}</div>
         <div class="src">Tableau DRI « Échanges automne 2027 : dates à retenir » (dates prévisionnelles, ${esc(dt.programme)})</div></div>` : ''}
-      ${dd ? `<div class="sec"><h3>Double diplôme</h3><dl class="kv">
-        ${dd.diplome ? `<dt>Diplôme</dt><dd>${esc(dd.diplome)}</dd>` : ''}${dd.duree ? `<dt>Durée</dt><dd>${esc(dd.duree)}</dd>` : ''}
-        ${dd.domaine ? `<dt>Domaine</dt><dd>${esc(dd.domaine)}</dd>` : ''}${dd.frais ? `<dt>Frais</dt><dd>${esc(dd.frais)}</dd>` : ''}
-        ${dd.details ? `<dt>Détails</dt><dd>${esc(dd.details)}</dd>` : ''}</dl>
-        <div class="src">Présentation 2A « Double diplôme & second diplôme 2026-27 » — candidatures closes le 08/10/2026</div></div>` : ''}
       ${infos.length ? `<div class="sec"><h3>Informations du partenaire</h3><dl class="kv">${infos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v.join(' / '))}</dd>`).join('')}</dl><div class="src">Fiches « i » des accords, portail Mobility Online (30/11/2026)</div></div>` : ''}
       <div class="sec"><h3>Liens</h3><div class="links">
         ${(d.liens || []).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener"${tipA(esc(l.url))}>${esc(l.type)} ↗</a>`).join('')}
@@ -239,7 +226,7 @@ function renderDetail() {
     body = d.domaines.length ? d.domaines.map(x => { const on = S.doms.has(x.id);
       return `<div class="dbar ${on ? 'on' : ''}" ${dc(x.id)} data-act="dom:${x.id}"${tipA(`<b>${esc(DOMLAB[x.id])}</b> : ${x.score} point${x.score > 1 ? 's' : ''}<br>${esc(DOMDESC[x.id])}<span class="tl2">Clic : ${on ? 'retirer ce filtre' : 'filtrer sur ce domaine'}</span>`)}><span>${esc(DOMLAB[x.id])}</span><span class="b"><i style="width:${100 * x.score / max}%"></i></span><span>${x.score}</span></div>
       <ul class="proofs">${x.preuves.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`; }).join('') +
-      "<div class=\"note\">Score indicatif : filières de l'accord (1 point), programme de double diplôme et cours cités dans les retours (2 points chacun)</div>"
+      "<div class=\"note\">Score indicatif : filières de l'accord (1 point) et cours cités dans les retours (2 points)</div>"
       : "<div class=\"empty\">Pas assez d'informations pour classer cette école par domaine.</div>";
   }
   const reco = recoPct(d), n = parseFR(dt?.nomination);
@@ -247,7 +234,7 @@ function renderDetail() {
   el.innerHTML = `<div class="dhead"><button class="close mobile-only" id="close" aria-label="Fermer">✕</button>
       <h2>${flag(d.pays)} ${esc(d.nom)}</h2>
       <div class="s">${esc(d.ville || '')}${d.ville ? ', ' : ''}${esc(d.pays)}${d.sigle ? ' · ' + esc(d.sigle) : ''} · ${esc(d.continent)}</div>
-      <div class="row">${d.types.map(typeTag).join('')}${d.domaines.slice(0, 4).map(x => domTag(d, x)).join('')}</div></div>
+      <div class="row">${d.domaines.slice(0, 4).map(x => domTag(d, x)).join('')}</div></div>
     <div class="facts">
       ${fact('Retours', `${d.nb_retours_detailles}<span class="note"> / ${d.nb_retours}</span>`, recoTip(d), 'ret:' + d.id)}
       ${fact('Recommandent', reco != null ? reco + ' %' : '—', reco != null ? recoTip(d) : "Aucun retour résumé ne donne d'avis", 'ret:' + d.id)}
@@ -274,7 +261,7 @@ function renderDomaines() {
     const R2 = L.slice().sort((a, b) => domScore(b, S.doms) - domScore(a, S.doms));
     rank = `<div class="rank"><h3 style="margin:0 0 8px">Classement pour : ${[...S.doms].map(k => esc(DOMLAB[k])).join(' + ')}</h3>
       <table><thead><tr><th>#</th><th>Destination</th><th${tipA('Somme des scores des domaines choisis')}>Score</th><th>Pourquoi</th><th${tipA('Retours résumés')}>Retours</th></tr></thead><tbody>
-      ${R2.map((d, i) => `<tr data-go="${d.id}"><td>${i + 1}</td><td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a><div class="note">${esc(d.pays)} · ${esc(d.types.join(', '))}</div></td>
+      ${R2.map((d, i) => `<tr data-go="${d.id}"><td>${i + 1}</td><td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a><div class="note">${esc(d.ville || '')}${d.ville ? ', ' : ''}${esc(d.pays)}</div></td>
         <td>${domScore(d, S.doms)}</td><td><ul class="proofs">${d.domaines.filter(x => S.doms.has(x.id)).flatMap(x => x.preuves.slice(0, 3)).slice(0, 4).map(p => `<li>${esc(p)}</li>`).join('')}</ul></td>
         <td${tipA(recoTip(d))}>${d.nb_retours_detailles}</td></tr>`).join('')}</tbody></table></div>`;
   }
@@ -293,21 +280,20 @@ function renderCarte() {
   markers.clearLayers();
   const Lf = filtered().filter(d => d.lat != null);
   Lf.forEach(d => {
-    const dd = d.types.includes('Double diplôme') && !d.types.includes('Échange');
-    const col = dd ? '#1e2a47' : '#2356a8';
-    L.circleMarker([d.lat, d.lon], { radius: 5 + Math.min(8, d.nb_retours_detailles), color: col, weight: 2, fillColor: col, fillOpacity: dd ? .5 : .3 })
+    const col = '#2356a8';
+    L.circleMarker([d.lat, d.lon], { radius: 5 + Math.min(8, d.nb_retours_detailles), color: col, weight: 2, fillColor: col, fillOpacity: .3 })
       .bindTooltip(`<b>${esc(d.nom)}</b><br>${esc(d.ville || '')}, ${esc(d.pays)} · ${d.nb_retours_detailles} retours`, { direction: 'top', offset: [0, -6] })
-      .bindPopup(`<b>${esc(d.nom)}</b><br>${esc(d.ville || '')}, ${esc(d.pays)}<br>${esc(d.types.join(' · '))} · ${d.nb_retours_detailles} retours détaillés<br><a href="#/explorer?d=${d.id}">Voir la fiche →</a>`)
+      .bindPopup(`<b>${esc(d.nom)}</b><br>${esc(d.ville || '')}, ${esc(d.pays)}<br>${esc(s9Label(d))} · ${d.nb_retours_detailles} retours détaillés<br><a href="#/explorer?d=${d.id}">Voir la fiche →</a>`)
       .addTo(markers);
   });
-  $('#maplegend').innerHTML = `<span><i style="border-color:#2356a8;background:rgba(35,86,168,.3)"></i>Échange</span><span><i style="border-color:#1e2a47;background:rgba(30,42,71,.5)"></i>Double diplôme seul</span><span>taille = nombre de retours · <b>${Lf.length}</b> affichées</span>`;
+  $('#maplegend').innerHTML = `<span><i style="border-color:#2356a8;background:rgba(35,86,168,.3)"></i>Échange S9</span><span>taille = nombre de retours · <b>${Lf.length}</b> affichées</span>`;
   setTimeout(() => map.invalidateSize(), 50);
 }
 
 /* ------------------------------------------------------------------ Comparer */
 function renderComparer() {
   const cols = [
-    ['nom', 'Destination', d => d.nom], ['pays', 'Pays', d => d.pays], ['type', 'Type', d => d.types.join(', ')],
+    ['nom', 'Destination', d => d.nom], ['pays', 'Pays', d => d.pays],
     ['langue', 'Langue', d => d._langs.join(', ')], ['s9', 'Statut S9', s9Label],
     ['nom27', 'Nomination', d => parseFR(d.dates_2027?.nomination)?.getTime() ?? Infinity],
     ['deb', 'Semestre 2027', d => parseFR(d.dates_2027?.debut)?.getTime() ?? Infinity],
@@ -318,7 +304,7 @@ function renderComparer() {
   const L = filtered().sort((a, b) => { const va = c[2](a), vb = c[2](b); return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb))) * cmpSort.dir; });
   $('#cmp').innerHTML = `<table><thead><tr>${cols.map(([k, l]) => `<th data-k="${k}" class="${cmpSort.k === k ? 'sorted' : ''}"${tipA(`Trier par ${l.toLowerCase()}`)}>${l}${cmpSort.k === k ? (cmpSort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
     ${L.map(d => { const dt = d.dates_2027, r = recoPct(d), n = parseFR(dt?.nomination); return `<tr data-go="${d.id}">
-      <td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a>${d.alerte ? ` <span class="tag warn"${tipA(esc(d.alerte))}>! à confirmer</span>` : ''}</td><td>${esc(d.pays)}</td><td>${esc(d.types.join(', '))}</td>
+      <td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a>${d.alerte ? ` <span class="tag warn"${tipA(esc(d.alerte))}>! à confirmer</span>` : ''}</td><td>${esc(d.pays)}</td>
       <td${tipA(`Langue exigée : ${esc(d.langue || 'non précisée')}`)}>${esc(d._langs.join(', '))}</td><td>${esc(s9Label(d))}</td><td${n ? tipA(rel(n)) : ''}>${esc(dt?.nomination || '—')}</td>
       <td>${dt ? esc(dt.debut) + ' → ' + esc(dt.fin) : '—'}</td><td${tipA(recoTip(d))}>${d.nb_retours_detailles} <span class="note">/ ${d.nb_retours}</span></td>
       <td${tipA(recoTip(d))}>${r != null ? r + ' %' : '—'}</td><td>${esc(d.dernier_retour || '—')}</td><td>${d.domaines.slice(0, 3).map(x => domTag(d, x)).join(' ')}</td></tr>`; }).join('')}
@@ -360,7 +346,6 @@ function renderRetoursFilters() {
   $('#f-retours').innerHTML = `
     <div><input class="search" type="search" placeholder="École, ville, cours, mot-clé…" value="${esc(R.q)}" data-rin="q"></div>
     <div><h4>Semestre de l'élève</h4><div class="chips">${sems.map(s => chip('sems', s, s === '3A' ? 'Mobilité en 3e année, semestre non précisé' : s === 'césure' ? 'Année de césure' : '')).join('')}</div></div>
-    <div><h4>Type</h4><div class="chips">${['échange', 'double diplôme'].map(s => chip('types', s)).join('')}</div></div>
     <div><h4>Depuis</h4><select class="search" data-rin="from">${[2010, 2015, 2018, 2020, 2022, 2023, 2024, 2025].map(y => `<option value="${y}" ${R.from == y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     <div><label class="toggle"${tipA('Les rapports anciens (surtout 2010-2018) sont seulement listés, pas résumés')}><input type="checkbox" data-rt="detailed" ${R.detailed ? 'checked' : ''}> Retours résumés uniquement</label></div>
     <div class="foot">Uniquement les écoles ouvertes au S9. Chaque retour est cité avec son année, son type, le semestre de l'élève et le dépôt d'origine.</div>`;
@@ -370,7 +355,6 @@ function renderRetours() {
   const L = RET.filter(({ r, d }) => {
     if (R.detailed && !r.detaille) return false;
     if (+r.annee < R.from) return false;
-    if (R.types.size && !R.types.has(r.type)) return false;
     if (R.sems.size) { const s = r.semestre || 'non précisé'; if (!R.sems.has(s)) return false; }
     if (q && !r._txt.includes(q) && !d._txt.includes(q)) return false;
     return true;
@@ -392,9 +376,9 @@ function renderSources() {
     <h3>D'où viennent les données</h3><ul>
       <li><b>Destinations et statut S9</b> : portail public <a href="${m.liens.portail}" target="_blank" rel="noopener">Mobility Online de TSP</a> (extraction du 30/11/2026), croisé avec la présentation DRI « Les échanges au S7 » du 09/11/2026, qui précise aussi les départs possibles au S9 et les langues exigées. Quand les deux sources divergent, la fiche affiche « à confirmer ».</li>
       <li><b>Calendrier</b> : tableau DRI « Échanges automne 2027 : dates à retenir » (dates prévisionnelles) et <a href="${m.liens.site_dri}" target="_blank" rel="noopener">site International Outgoing</a>.</li>
-      <li><b>Doubles diplômes</b> : présentation 2A « Double diplôme & second diplôme 2026-27 » (candidatures closes le 08/10/2026).</li>
       <li><b>Retours d'anciens élèves</b> : rapports de fin de mobilité déposés à la DRI (Gaspar, 2010 → 2022 ; dépôt DRI, 2023 →). Les rapports récents (2018 → 2026) ont été lus en entier et résumés ; les plus anciens sont seulement recensés. Les résumés sont <b>anonymisés</b> : aucun nom ni coordonnée d'élève.</li>
-      <li><b>Domaines</b> : score indicatif calculé à partir des filières de l'accord, du programme de double diplôme et des cours cités dans les retours.</li>
+      <li><b>Domaines</b> : score indicatif calculé à partir des filières de l'accord et des cours cités dans les retours.</li>
+      <li><b>Périmètre</b> : uniquement les <b>échanges</b> d'un semestre au S9. Les doubles diplômes et leurs retours ne sont pas repris ici.</li>
     </ul>
     <h3>Liens utiles</h3><p class="links">
       <a href="${m.liens.candidature}" target="_blank" rel="noopener">Formulaire de candidature ↗</a>
@@ -411,7 +395,6 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 function act(a) {
   const i = a.indexOf(':'), k = a.slice(0, i), v = a.slice(i + 1);
   if (k === 'dom') { const on = S.doms.has(v); on ? S.doms.delete(v) : S.doms.add(v); refresh(); toast(`${on ? 'Filtre retiré' : 'Filtre ajouté'} : ${DOMLAB[v]}`); }
-  else if (k === 'type') { const on = S.types.has(v); on ? S.types.delete(v) : S.types.add(v); refresh(); toast(`${on ? 'Filtre retiré' : 'Filtre ajouté'} : ${v}`); }
   else if (k === 'pays') { S.q = S.q === v ? '' : v; refresh(); toast(S.q ? `Recherche : ${v}` : 'Recherche effacée'); }
   else if (k === 'ret') { S.tab = 'retours'; location.hash = `#/explorer?d=${v}&t=retours`; if (current === 'explorer') { S.sel = v; renderDetail(); } }
 }
@@ -498,7 +481,7 @@ fetch('data/destinations.json').then(r => r.json()).then(data => {
   DATA = data; DEST = data.destinations; DOMS = data.meta.domaines; DOMLAB = Object.fromEntries(DOMS.map(x => [x.id, x.label]));
   DEST.forEach(d => {
     d._langs = langCats(d);
-    d._txt = norm([d.nom, d.sigle, d.pays, d.ville, d.continent, d.types.join(' '), d.langue, d.double_diplome?.domaine, d.double_diplome?.details,
+    d._txt = norm([d.nom, d.sigle, d.pays, d.ville, d.continent, d.langue,
       ...d.accords_s9.map(a => a.filiere + ' ' + (a.faculte || '')), ...d.retours.flatMap(r => [r.domaine, ...(r.cours_ou_missions || [])])].join(' '));
     d.retours.forEach(r => { r._txt = norm([r.resume, r.domaine, r.logement, r.vie_sur_place, r.niveau_academique, ...(r.cours_ou_missions || []), ...(r.points_positifs || []), ...(r.points_negatifs || []), ...(r.conseils || [])].join(' ')); RET.push({ r, d }); });
   });
