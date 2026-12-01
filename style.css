@@ -99,6 +99,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .tag.dom.on { color: var(--text); background: var(--accent-bg); }
 .tag.type { color: var(--text); }
 .tag.warn { color: var(--warn-ink); }
+.tag.ok { color: var(--ok-ink); }
 .tag.bad { color: var(--crit-ink); }
 .tag[data-act]:hover { background: var(--tint); color: var(--text); }
 .cc { display: inline-block; font: 700 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .3px; color: var(--text-2); border: 1px solid var(--border-strong); border-radius: 3px; padding: 2px 3px; vertical-align: 1px; margin-right: 3px; }

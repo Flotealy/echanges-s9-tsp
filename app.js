@@ -28,7 +28,7 @@ const DOMDESC = {
 };
 
 let DATA, DEST, DOMS, DOMLAB, RET = [];
-const S = { q: '', doms: new Set(), conts: new Set(), langs: new Set(), withRet: false, hideUnsure: false, sort: 'pertinence', sel: null, tab: 'apercu' };
+const S = { q: '', dem: new Set(), doms: new Set(), conts: new Set(), langs: new Set(), withRet: false, hideUnsure: false, sort: 'pertinence', sel: null, tab: 'apercu' };
 const R = { q: '', sems: new Set(), detailed: true, from: 2010 };
 let cmpSort = { k: 'nom', dir: 1 };
 
@@ -43,8 +43,8 @@ const flag = p => FLAGS[p] ? `<span class="cc" data-act="pays:${esc(p)}"${tipA(`
 function langCats(d) {
   const src = norm(d.langue || '');
   const out = new Set();
-  if (/anglais|english/.test(src)) out.add('Anglais');
-  if (/espagnol/.test(src)) out.add('Espagnol');
+  if (/anglais|english|\ben\b/.test(src)) out.add('Anglais');
+  if (/espagnol|\bes\b/.test(src)) out.add('Espagnol');
   if (/francais/.test(src)) out.add('Français');
   if (/portugais/.test(src)) out.add('Portugais');
   if (!out.size) {
@@ -76,11 +76,21 @@ function recoTip(d) {
   return `<b>${d.nb_retours} rapport${d.nb_retours > 1 ? 's' : ''}</b>, dont ${d.nb_retours_detailles} résumé${d.nb_retours_detailles > 1 ? 's' : ''}${parts ? `<br>Recommandent l'école : ${parts}` : ''}${d.dernier_retour ? `<br>Dernier retour : ${esc(d.dernier_retour)}` : ''}<span class="tl2">Clic : lire les retours</span>`;
 }
 
+function demande(d) {
+  const r = DATA.meta.presentation_s9?.reperes; if (!r) return null;
+  const k = r.tres_demandes.indexOf(d.pays);
+  if (k >= 0) return { id: 'tres', label: `très demandé (n°${k + 1})`, tip: `<b>${esc(d.pays)}</b> : destination n°${k + 1} parmi les plus demandées au S9 l'an dernier.<br>Bon vœu 1 de motivation ; prévoir des vœux 2 à 4 plus accessibles.<span class="tl2">${esc(DATA.meta.presentation_s9.source)}, p. 22</span>` };
+  if (r.places_restantes.includes(d.pays)) return { id: 'restantes', label: 'places restantes', tip: `<b>${esc(d.pays)}</b> : il restait des places l'an dernier.<br>Bon candidat pour le vœu 4 (choix ouvert).<span class="tl2">${esc(DATA.meta.presentation_s9.source)}, p. 22</span>` };
+  return null;
+}
+const demTag = d => { const x = demande(d); return x ? `<span class="tag ${x.id === 'tres' ? 'warn' : 'ok'}" data-act="dem:${x.id}"${tipA(x.tip + '<span class="tl2">Clic : filtrer</span>')}>${x.id === 'tres' ? '▲' : '▽'} ${x.label}</span>` : ''; };
+
 /* ------------------------------------------------------------------ filtres partagés */
 function filtered() {
   const q = norm(S.q).trim();
   let L = DEST.filter(d => {
     if (S.conts.size && !S.conts.has(d.continent)) return false;
+    if (S.dem.size && !S.dem.has(demande(d)?.id)) return false;
     if (S.langs.size && !d._langs.some(l => S.langs.has(l))) return false;
     if (S.withRet && !d.nb_retours_detailles) return false;
     if (S.hideUnsure && d.alerte) return false;
@@ -102,11 +112,12 @@ function filtered() {
 function filterPanel(view) {
   const count = fn => DEST.filter(fn).length;
   const chip = (group, val, label, n, tip, sw) => `<button class="chip ${S[group].has(val) ? 'on' : ''}" data-g="${group}" data-v="${esc(val)}"${sw ? ' ' + dc(val) : ''}${tipA(`<b>${esc(label)}</b> · ${n} destination${n > 1 ? 's' : ''}${tip ? '<br>' + esc(tip) : ''}<span class="tl2">Clic : ${S[group].has(val) ? 'retirer' : 'ajouter'} ce filtre</span>`)}>${sw ? '<i></i>' : ''}${esc(label)}<small>${n}</small></button>`;
-  const active = S.q || S.doms.size || S.conts.size || S.langs.size || S.withRet || S.hideUnsure;
+  const active = S.q || S.dem.size || S.doms.size || S.conts.size || S.langs.size || S.withRet || S.hideUnsure;
   const conts = [...new Set(DEST.map(d => d.continent))].sort();
   return `
     <div><input class="search" type="search" placeholder="École, pays, ville, cours…" value="${esc(S.q)}" data-in="q"></div>
     <div><h4>Domaine${active ? `<button class="reset" data-reset="1"${tipA('Retirer tous les filtres')}>Tout effacer</button>` : ''}</h4><div class="chips">${DOMS.map(x => chip('doms', x.id, x.label, count(d => d.domaines.some(y => y.id === x.id)), DOMDESC[x.id], true)).join('')}</div></div>
+    <div><h4>Demande l'an dernier</h4><div class="chips">${chip('dem', 'tres', 'Très demandé', count(d => demande(d)?.id === 'tres'), 'Pays parmi les 6 destinations les plus demandées au S9 (présentation DRI du 16/11/2026)')}${chip('dem', 'restantes', 'Places restantes', count(d => demande(d)?.id === 'restantes'), 'Pays où il restait des places l\'an dernier : bon vœu 4')}</div></div>
     <div><h4>Continent</h4><div class="chips">${conts.map(c => chip('conts', c, c, count(d => d.continent === c))).join('')}</div></div>
     <div><h4>Langue des cours</h4><div class="chips">${LANGS.filter(l => count(d => d._langs.includes(l))).map(l => chip('langs', l, l, count(d => d._langs.includes(l)), l === 'Non précisé' ? 'Langue non indiquée par la DRI ni dans les retours' : '')).join('')}</div></div>
     <div>
@@ -124,7 +135,7 @@ function bindFilters(el) {
   el.addEventListener('input', e => { if (e.target.dataset.in) { S.q = e.target.value; refresh(true); } });
   el.addEventListener('change', e => { if (e.target.dataset.t) { S[e.target.dataset.t] = e.target.checked; refresh(); } });
 }
-function resetFilters() { S.q = ''; ['doms', 'conts', 'langs'].forEach(k => S[k].clear()); S.withRet = S.hideUnsure = false; refresh(); toast('Filtres effacés'); }
+function resetFilters() { S.q = ''; ['dem', 'doms', 'conts', 'langs'].forEach(k => S[k].clear()); S.withRet = S.hideUnsure = false; refresh(); toast('Filtres effacés'); }
 function renderFilters(keepFocus) {
   ['explorer', 'domaines', 'carte', 'comparer'].forEach(v => {
     const el = $('#f-' + v);
@@ -146,7 +157,7 @@ function card(d) {
     <div class="t">${flag(d.pays)}${esc(d.nom)}</div>
     <div class="s">${esc(d.ville || '')}${d.ville ? ', ' : ''}${esc(d.pays)} · ${esc(d._langs.join(', '))}</div>
     <div class="row">${d.domaines.slice(0, 3).map(x => domTag(d, x)).join('')}
-      ${d.alerte ? `<span class="tag warn"${tipA(`<b>À vérifier</b><br>${esc(d.alerte)}`)}>! 2027/28 ?</span>` : ''}
+      ${demTag(d)}${d.alerte ? `<span class="tag warn"${tipA(`<b>À vérifier</b><br>${esc(d.alerte)}`)}>! 2027/28 ?</span>` : ''}
       <span class="kpi" data-act="ret:${d.id}"${tipA(recoTip(d))}><b>${d.nb_retours_detailles}</b>/${d.nb_retours} retours${reco != null ? ` · <b>${reco} %</b> recommandent` : ''}</span></div>
   </div>`;
 }
@@ -201,10 +212,10 @@ function renderDetail() {
       <div class="sec"><h3>Départ au S9</h3><dl class="kv">
         <dt>Statut</dt><dd>${esc(s9Label(d))}</dd>
         <dt>Langue exigée</dt><dd>${esc(d.langue || 'non précisée par la DRI')}</dd>
+        ${demande(d) ? `<dt>Demande l'an dernier</dt><dd>${demTag(d)}</dd>` : ''}
         ${(d.places || []).length ? `<dt>Places</dt><dd${tipA('Nombre de places indiqué dans la fiche « i » de l\'accord sur Mobility Online (999 = pas de quota)')}>${esc(d.places.join(' / '))}</dd>` : ''}
         ${(d.filieres_fiche || []).length ? `<dt>Filières</dt><dd>${esc(d.filieres_fiche.join(' · '))}</dd>` : ''}
         <dt>Validité 2027/2028</dt><dd>${d.valide_2027_2028 === true ? 'oui (portail)' : d.valide_2027_2028 === false ? 'non indiquée sur le portail' : '—'}</dd>
-        ${fil.length ? `<dt>Filières de l'accord</dt><dd>${esc(fil.join(' · '))}</dd>` : ''}
         ${fac.length ? `<dt>Faculté</dt><dd>${esc(fac.join(' · '))}</dd>` : ''}
       </dl>${d.sources_s9.map(s => `<div class="src">${esc(s.source)} (${esc(s.date)}) — ${esc(s.detail)}</div>`).join('')}</div>
       ${dt ? `<div class="sec"><h3>Calendrier automne 2027</h3><div class="dates">
@@ -300,7 +311,7 @@ function renderComparer() {
     ['nom27', 'Nomination', d => parseFR(d.dates_2027?.nomination)?.getTime() ?? Infinity],
     ['deb', 'Semestre 2027', d => parseFR(d.dates_2027?.debut)?.getTime() ?? Infinity],
     ['ret', 'Retours', d => d.nb_retours_detailles], ['reco', 'Recommandent', d => recoPct(d) ?? -1],
-    ['places', 'Places', d => Math.max(0, ...(d.places || []).map(Number).filter(n => n < 999))], ['last', 'Dernier retour', d => +(d.dernier_retour || 0)], ['dom', 'Domaines principaux', d => d.domaines.map(x => DOMLAB[x.id]).join(', ')],
+    ['dem', 'Demande', d => demande(d)?.id === 'tres' ? 0 : demande(d) ? 2 : 1], ['places', 'Places', d => Math.max(0, ...(d.places || []).map(Number).filter(n => n < 999))], ['last', 'Dernier retour', d => +(d.dernier_retour || 0)], ['dom', 'Domaines principaux', d => d.domaines.map(x => DOMLAB[x.id]).join(', ')],
   ];
   const c = cols.find(x => x[0] === cmpSort.k) || cols[0];
   const L = filtered().sort((a, b) => { const va = c[2](a), vb = c[2](b); return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb))) * cmpSort.dir; });
@@ -309,7 +320,7 @@ function renderComparer() {
       <td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a>${d.alerte ? ` <span class="tag warn"${tipA(esc(d.alerte))}>! 2027/28 ?</span>` : ''}</td><td>${esc(d.pays)}</td>
       <td${tipA(`Langue exigée : ${esc(d.langue || 'non précisée')}`)}>${esc(d._langs.join(', '))}</td><td>${esc(s9Label(d))}</td><td${n ? tipA(rel(n)) : ''}>${esc(dt?.nomination || '—')}</td>
       <td>${dt ? esc(dt.debut) + ' → ' + esc(dt.fin) : '—'}</td><td${tipA(recoTip(d))}>${d.nb_retours_detailles} <span class="note">/ ${d.nb_retours}</span></td>
-      <td${tipA(recoTip(d))}>${r != null ? r + ' %' : '—'}</td><td>${esc((d.places || []).join(' / ') || '—')}</td><td>${esc(d.dernier_retour || '—')}</td><td>${d.domaines.slice(0, 3).map(x => domTag(d, x)).join(' ')}</td></tr>`; }).join('')}
+      <td${tipA(recoTip(d))}>${r != null ? r + ' %' : '—'}</td><td>${demTag(d) || '—'}</td><td>${esc((d.places || []).join(' / ') || '—')}</td><td>${esc(d.dernier_retour || '—')}</td><td>${d.domaines.slice(0, 3).map(x => domTag(d, x)).join(' ')}</td></tr>`; }).join('')}
     </tbody></table><div class="note" style="margin-top:8px">${L.length} destinations. Cliquez sur un en-tête pour trier, sur une ligne pour ouvrir la fiche. Dates prévisionnelles (tableau DRI automne 2027).</div>`;
 }
 
@@ -373,7 +384,17 @@ function renderRetours() {
 function renderSources() {
   const m = DATA.meta;
   $('#doc').innerHTML = `<h2>À propos de ce guide</h2>
-    <p>Guide <b>non officiel</b>, fait par des élèves, pour préparer ses vœux d'échange au <b>S9</b> (départ à l'automne 2027, année ${esc(m.annee_cible)}). Il ne remplace ni la DRI ni Mobility Online : les accords changent chaque année, vérifiez toujours avant de candidater.</p>
+    <p>Guide <b>non officiel</b>, fait par des élèves, pour préparer ses vœux d'échange au <b>S9</b> (départ à l'automne 2027, année 2027/2028). Il ne remplace ni la DRI ni Mobility Online : les accords changent chaque année, vérifiez toujours avant de candidater.</p>
+    ${m.presentation_s9 ? (() => { const p = m.presentation_s9, r = p.reperes; return `
+    <h3>Candidater au S9 : ce que dit la DRI</h3>
+    <p class="note">${esc(p.source)}</p>
+    <div class="rstats"><div class="stat"><b>${r.candidatures}</b> candidatures au S9 l'an dernier</div><div class="stat"><b>${r.places}</b> places ouvertes</div><div class="stat"><b>${r.pct_voeu_1_2} %</b> affectés sur leur vœu 1 ou 2</div></div>
+    <p><b>Très demandés :</b> ${r.tres_demandes.map((x, i) => `${i + 1}. ${esc(x)}`).join(' · ')}<br><b>Places restantes (Europe) :</b> ${r.places_restantes.map(esc).join(' · ')}</p>
+    <p><b>Bien choisir ses 4 vœux</b>, sans chercher à deviner les probabilités :</p><ul>${p.methode_voeux.map(([a, b]) => `<li><b>${esc(a)}</b> : ${esc(b)}</li>`).join('')}</ul>
+    <p><b>Critères de la commission</b> (début janvier 2027) :</p><ul>${p.criteres.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p>${esc(p.tours)}</p>
+    <p><b>Dossier complet</b> (tout dossier incomplet n'est pas traité) :</p><ul>${p.dossier.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p><b>Césure :</b> ${esc(p.cesure)}<br><b>Budget :</b> ${esc(p.budget)}</p>`; })() : ''}
     <h3>Règles à connaître pour le S9</h3><ul>${m.regles_s9.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <h3>D'où viennent les données</h3><ul>
       <li><b>Destinations et statut S9</b> : portail public <a href="${m.liens.portail}" target="_blank" rel="noopener">Mobility Online de TSP</a> (fiches « i » des accords, vue étudiants sortants, 01/12/2026). <b>Le portail fait foi</b> : une école est reprise si un de ses accords d'<b>échange</b> a la case « Départ possible au S9 » cochée (doubles diplômes exclus). Cela donne 61 écoles, le nombre annoncé par la présentation DRI « Échanges S9 &amp; césure » du 16/11/2026, qui fournit aussi les langues exigées. Places et filières viennent des mêmes fiches.</li>
@@ -397,6 +418,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 function act(a) {
   const i = a.indexOf(':'), k = a.slice(0, i), v = a.slice(i + 1);
   if (k === 'dom') { const on = S.doms.has(v); on ? S.doms.delete(v) : S.doms.add(v); refresh(); toast(`${on ? 'Filtre retiré' : 'Filtre ajouté'} : ${DOMLAB[v]}`); }
+  else if (k === 'dem') { const on = S.dem.has(v); on ? S.dem.delete(v) : S.dem.add(v); refresh(); toast(on ? 'Filtre retiré' : 'Filtre ajouté : ' + (v === 'tres' ? 'très demandé' : 'places restantes')); }
   else if (k === 'pays') { S.q = S.q === v ? '' : v; refresh(); toast(S.q ? `Recherche : ${v}` : 'Recherche effacée'); }
   else if (k === 'ret') { S.tab = 'retours'; location.hash = `#/explorer?d=${v}&t=retours`; if (current === 'explorer') { S.sel = v; renderDetail(); } }
 }
