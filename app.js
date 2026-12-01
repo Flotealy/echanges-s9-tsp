@@ -201,6 +201,8 @@ function renderDetail() {
       <div class="sec"><h3>Départ au S9</h3><dl class="kv">
         <dt>Statut</dt><dd>${esc(s9Label(d))}</dd>
         <dt>Langue exigée</dt><dd>${esc(d.langue || 'non précisée par la DRI')}</dd>
+        ${(d.places || []).length ? `<dt>Places</dt><dd${tipA('Nombre de places indiqué dans la fiche « i » de l\'accord sur Mobility Online (999 = pas de quota)')}>${esc(d.places.join(' / '))}</dd>` : ''}
+        ${(d.filieres_fiche || []).length ? `<dt>Filières</dt><dd>${esc(d.filieres_fiche.join(' · '))}</dd>` : ''}
         <dt>Validité 2027/2028</dt><dd>${d.valide_2027_2028 === true ? 'oui (portail)' : d.valide_2027_2028 === false ? 'non indiquée sur le portail' : '—'}</dd>
         ${fil.length ? `<dt>Filières de l'accord</dt><dd>${esc(fil.join(' · '))}</dd>` : ''}
         ${fac.length ? `<dt>Faculté</dt><dd>${esc(fac.join(' · '))}</dd>` : ''}
@@ -298,7 +300,7 @@ function renderComparer() {
     ['nom27', 'Nomination', d => parseFR(d.dates_2027?.nomination)?.getTime() ?? Infinity],
     ['deb', 'Semestre 2027', d => parseFR(d.dates_2027?.debut)?.getTime() ?? Infinity],
     ['ret', 'Retours', d => d.nb_retours_detailles], ['reco', 'Recommandent', d => recoPct(d) ?? -1],
-    ['last', 'Dernier retour', d => +(d.dernier_retour || 0)], ['dom', 'Domaines principaux', d => d.domaines.map(x => DOMLAB[x.id]).join(', ')],
+    ['places', 'Places', d => Math.max(0, ...(d.places || []).map(Number).filter(n => n < 999))], ['last', 'Dernier retour', d => +(d.dernier_retour || 0)], ['dom', 'Domaines principaux', d => d.domaines.map(x => DOMLAB[x.id]).join(', ')],
   ];
   const c = cols.find(x => x[0] === cmpSort.k) || cols[0];
   const L = filtered().sort((a, b) => { const va = c[2](a), vb = c[2](b); return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb))) * cmpSort.dir; });
@@ -307,7 +309,7 @@ function renderComparer() {
       <td>${flag(d.pays)}<a href="#/explorer?d=${d.id}">${esc(d.nom)}</a>${d.alerte ? ` <span class="tag warn"${tipA(esc(d.alerte))}>! 2027/28 ?</span>` : ''}</td><td>${esc(d.pays)}</td>
       <td${tipA(`Langue exigée : ${esc(d.langue || 'non précisée')}`)}>${esc(d._langs.join(', '))}</td><td>${esc(s9Label(d))}</td><td${n ? tipA(rel(n)) : ''}>${esc(dt?.nomination || '—')}</td>
       <td>${dt ? esc(dt.debut) + ' → ' + esc(dt.fin) : '—'}</td><td${tipA(recoTip(d))}>${d.nb_retours_detailles} <span class="note">/ ${d.nb_retours}</span></td>
-      <td${tipA(recoTip(d))}>${r != null ? r + ' %' : '—'}</td><td>${esc(d.dernier_retour || '—')}</td><td>${d.domaines.slice(0, 3).map(x => domTag(d, x)).join(' ')}</td></tr>`; }).join('')}
+      <td${tipA(recoTip(d))}>${r != null ? r + ' %' : '—'}</td><td>${esc((d.places || []).join(' / ') || '—')}</td><td>${esc(d.dernier_retour || '—')}</td><td>${d.domaines.slice(0, 3).map(x => domTag(d, x)).join(' ')}</td></tr>`; }).join('')}
     </tbody></table><div class="note" style="margin-top:8px">${L.length} destinations. Cliquez sur un en-tête pour trier, sur une ligne pour ouvrir la fiche. Dates prévisionnelles (tableau DRI automne 2027).</div>`;
 }
 
@@ -374,7 +376,7 @@ function renderSources() {
     <p>Guide <b>non officiel</b>, fait par des élèves, pour préparer ses vœux d'échange au <b>S9</b> (départ à l'automne 2027, année ${esc(m.annee_cible)}). Il ne remplace ni la DRI ni Mobility Online : les accords changent chaque année, vérifiez toujours avant de candidater.</p>
     <h3>Règles à connaître pour le S9</h3><ul>${m.regles_s9.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <h3>D'où viennent les données</h3><ul>
-      <li><b>Destinations et statut S9</b> : portail public <a href="${m.liens.portail}" target="_blank" rel="noopener">Mobility Online de TSP</a> (extraction du 30/11/2026). <b>Le portail fait foi</b> : seuls les accords d'<b>échange</b> dont le statut indique un départ possible au S9 sont repris. Les langues exigées viennent de la présentation DRI du 09/11/2026.</li>
+      <li><b>Destinations et statut S9</b> : portail public <a href="${m.liens.portail}" target="_blank" rel="noopener">Mobility Online de TSP</a> (fiches « i » des accords, vue étudiants sortants, 01/12/2026). <b>Le portail fait foi</b> : une école est reprise si un de ses accords d'<b>échange</b> a la case « Départ possible au S9 » cochée (doubles diplômes exclus). Cela donne 61 écoles, le nombre annoncé par la présentation DRI « Échanges S9 &amp; césure » du 16/11/2026, qui fournit aussi les langues exigées. Places et filières viennent des mêmes fiches.</li>
       <li><b>Calendrier</b> : tableau DRI « Échanges automne 2027 : dates à retenir » (dates prévisionnelles) et <a href="${m.liens.site_dri}" target="_blank" rel="noopener">site International Outgoing</a>.</li>
       <li><b>Retours d'anciens élèves</b> : rapports de fin de mobilité déposés à la DRI (Gaspar, 2010 → 2022 ; dépôt DRI, 2023 →). Les rapports récents (2018 → 2026) ont été lus en entier et résumés ; les plus anciens sont seulement recensés. Les résumés sont <b>anonymisés</b> : aucun nom ni coordonnée d'élève.</li>
       <li><b>Domaines</b> : score indicatif calculé à partir des filières de l'accord et des cours cités dans les retours.</li>
