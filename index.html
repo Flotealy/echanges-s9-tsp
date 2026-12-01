@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Échanges S9 — Télécom SudParis</title>
+<meta name="description" content="Guide non officiel pour choisir son échange au S9 à Télécom SudParis : destinations ouvertes, domaines, calendrier 2027 et retours d'anciens élèves.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">Échanges <span>S9</span> · TSP</div>
+  <nav id="nav">
+    <a href="#/explorer" data-v="explorer">Explorer</a>
+    <a href="#/domaines" data-v="domaines">Domaines</a>
+    <a href="#/carte" data-v="carte">Carte</a>
+    <a href="#/comparer" data-v="comparer">Comparer</a>
+    <a href="#/calendrier" data-v="calendrier">Calendrier</a>
+    <a href="#/retours" data-v="retours">Retours</a>
+    <a href="#/sources" data-v="sources">Sources</a>
+  </nav>
+  <div class="meta" id="meta"></div>
+</header>
+
+<main>
+  <!-- EXPLORER -->
+  <section class="view" id="v-explorer">
+    <aside class="filters scroll" id="f-explorer"></aside>
+    <div class="list scroll" id="list"></div>
+    <article class="detail" id="detail"></article>
+  </section>
+
+  <!-- DOMAINES -->
+  <section class="view" id="v-domaines">
+    <aside class="filters scroll" id="f-domaines"></aside>
+    <div class="scroll" id="dom-main"></div>
+  </section>
+
+  <!-- CARTE -->
+  <section class="view" id="v-carte">
+    <aside class="filters scroll" id="f-carte"></aside>
+    <div id="map"></div>
+  </section>
+
+  <!-- COMPARER -->
+  <section class="view" id="v-comparer">
+    <aside class="filters scroll" id="f-comparer"></aside>
+    <div class="cmp scroll" id="cmp"></div>
+  </section>
+
+  <!-- CALENDRIER -->
+  <section class="view" id="v-calendrier">
+    <div class="tl scroll" id="tl"></div>
+    <div class="gantt scroll" id="gantt"></div>
+  </section>
+
+  <!-- RETOURS -->
+  <section class="view" id="v-retours">
+    <aside class="filters scroll" id="f-retours"></aside>
+    <div class="scroll"><div class="rlist" id="rlist"></div></div>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="view" id="v-sources">
+    <div class="scroll"><div class="doc" id="doc"></div></div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="app.js"></script>
+</body>
+</html>
