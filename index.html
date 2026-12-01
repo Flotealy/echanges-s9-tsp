@@ -2,25 +2,31 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e2a47">
 <title>Échanges S9 — Télécom SudParis</title>
 <meta name="description" content="Guide non officiel pour choisir son échange au S9 à Télécom SudParis : destinations ouvertes, domaines, calendrier 2027 et retours d'anciens élèves.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script>document.documentElement.dataset.theme = localStorage.getItem("s9-theme") || "light";</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="brand">Échanges <span>S9</span> · TSP</div>
-  <nav id="nav">
-    <a href="#/explorer" data-v="explorer">Explorer</a>
-    <a href="#/domaines" data-v="domaines">Domaines</a>
-    <a href="#/carte" data-v="carte">Carte</a>
-    <a href="#/comparer" data-v="comparer">Comparer</a>
-    <a href="#/calendrier" data-v="calendrier">Calendrier</a>
-    <a href="#/retours" data-v="retours">Retours</a>
-    <a href="#/sources" data-v="sources">Sources</a>
+<header class="top">
+  <h1>Échanges S9<span class="wide"> · TSP</span></h1>
+  <span id="deadline" class="deadline"></span>
+  <nav id="nav" class="navtabs">
+    <a href="#/explorer" data-v="explorer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span>Explorer</span></a>
+    <a href="#/domaines" data-v="domaines"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Domaines</span></a>
+    <a href="#/carte" data-v="carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Carte</span></a>
+    <a href="#/comparer" data-v="comparer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/></svg><span>Comparer</span></a>
+    <a href="#/calendrier" data-v="calendrier"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendrier</span></a>
+    <a href="#/retours" data-v="retours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Retours</span></a>
+    <a href="#/sources" data-v="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg><span>Sources</span></a>
   </nav>
-  <div class="meta" id="meta"></div>
+  <div class="actions">
+    <span class="meta" id="meta"></span>
+    <button id="theme" class="ghost" title="Changer de thème" aria-label="Changer de thème"></button>
+  </div>
 </header>
 
 <main>
@@ -40,7 +46,7 @@
   <!-- CARTE -->
   <section class="view" id="v-carte">
     <aside class="filters scroll" id="f-carte"></aside>
-    <div id="map"></div>
+    <div class="mapwrap"><div id="map"></div><div class="maplegend" id="maplegend"></div></div>
   </section>
 
   <!-- COMPARER -->
@@ -67,6 +73,8 @@
   </section>
 </main>
 
+<div id="tip" class="tip" role="tooltip"></div>
+<div id="toast" class="toast" role="status" hidden></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="app.js"></script>
 </body>
